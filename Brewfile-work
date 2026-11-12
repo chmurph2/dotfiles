@@ -52,6 +52,7 @@ cask "rocket"
 # cask "slack" # managed by MDM, don't install via brew
 cask "soulver"
 cask "sublime-merge"
+cask "tableplus"
 cask "the-archive"
 cask "transmit"
 cask "visual-studio-code"
