@@ -85,6 +85,8 @@ function gbdm {
   local main cur base branch unpicked dry=
   [[ "$1" == "-n" ]] && dry=1
 
+  git fetch --prune --quiet origin
+
   main=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)
   main=${main#origin/}
   : "${main:=master}"
@@ -98,7 +100,13 @@ function gbdm {
     case "$branch" in master|main|"$main"|"$cur") continue ;; esac
     # git cherry marks with '+' any commit lacking a patch-equivalent upstream, so
     # squash- and rebase-merged branches come back clean where --merged never does
-    unpicked=$(git cherry "$base" "$branch" | grep -c '^+')
+    # squash merges with follow-up commits never match a patch, so a remote branch
+    # GitHub deleted on merge counts as merged
+    if [[ "$(git for-each-ref --format='%(upstream:track)' "refs/heads/$branch")" == "[gone]" ]]; then
+      unpicked=0
+    else
+      unpicked=$(git cherry "$base" "$branch" | grep -c '^+')
+    fi
     if [[ "$unpicked" -gt 0 ]]; then
       printf 'keeping %s (%d commit(s) not in %s)\n' "$branch" "$unpicked" "$base"
     elif [[ -n "$dry" ]]; then
